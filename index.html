@@ -1,0 +1,62 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LunaShift: Awakening v0.3</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#071022"><style>
+:root{--bg:#071022;--muted:#9fb7d8}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#071022,#041422);color:#e6eef8;overflow:hidden}
+#app{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#splash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#fff;z-index:50}
+#splash img{width:220px;height:220px;object-fit:contain}
+#splash .loading{margin-top:12px;font-weight:800;color:#b45309;font-size:18px}
+#title{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:40}
+.title{font-size:44px;font-weight:900;color:goldenrod;text-shadow:0 6px 18px rgba(245,158,11,0.14)}
+.subtitle{font-size:18px;color:#fbbf24;opacity:0.95}
+.menuBtn{padding:12px 18px;border-radius:12px;border:0;background:linear-gradient(180deg,#f97316,#ef4444);color:white;font-weight:900;cursor:pointer}
+#cinematic{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.95),rgba(0,0,0,0));display:none;align-items:center;justify-content:center;z-index:60;flex-direction:column;padding:20px}
+.cineText{max-width:760px;color:#e6eef8;font-size:18px;text-align:center;line-height:1.4}
+#skip{position:fixed;left:12px;bottom:12px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,0.4);color:#fff;z-index:80}
+#world{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
+.worldBox{width:880px;height:560px;background:linear-gradient(180deg,#6fbf93,#2a6b3f);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,0.6);position:relative;overflow:hidden}
+.hud{position:absolute;left:18px;top:18px;display:flex;gap:8px;z-index:120}
+.pill{background:rgba(255,255,255,0.05);padding:8px 12px;border-radius:999px;font-weight:800}
+.player{position:absolute;width:48px;height:64px;left:120px;top:320px;z-index:80}
+.player .body{width:36px;height:44px;background:linear-gradient(180deg,#ffd7a8,#f2c28a);border-radius:6px;margin:6px auto 0}
+.controls{position:absolute;left:18px;bottom:18px;display:flex;gap:12px;align-items:end;z-index:150}
+.joystick{width:110px;height:110px;border-radius:999px;background:rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center}
+.joyInner{width:48px;height:48px;border-radius:999px;background:rgba(255,255,255,0.06)}
+.actions{display:flex;flex-direction:column;gap:10px;margin-left:8px}
+.actionBtn{width:72px;height:72px;border-radius:16px;border:0;background:linear-gradient(180deg,#60a5fa,#3b82f6);font-weight:900;color:#042029}
+.actionBtn.ability{background:linear-gradient(180deg,#f97316,#ef4444);color:white}
+.hp{position:absolute;right:18px;top:18px;width:220px;height:18px;background:rgba(0,0,0,0.3);border-radius:999px;overflow:hidden}
+.hp > i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);width:100%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;padding:10px 12px;background:rgba(0,0,0,0.6);border-radius:10px;font-weight:800;display:none;z-index:400}
+</style></head><body>
+<div id="app">
+  <div id="splash"><img src="assets/icon_white_512.png"><div class="loading">Loading...</div></div>
+  <div id="title"><div class="title">LunaShift</div><div class="subtitle">Awakening</div><button class="menuBtn" id="startBtn">Start New Game</button></div>
+  <div id="cinematic"><div class="cineText" id="cineText"></div><button id="skip">⏩ Skip</button></div>
+  <div id="world"><div class="worldBox"><div class="hud"><div class="pill">Goud: <span id="gold">0</span></div><div class="pill">Hout: <span id="wood">0</span></div></div><div class="hp"><i id="hpFill" style="width:100%"></i></div><div class="player" id="player"><div class="body"></div></div><div class="controls"><div class="joystick" id="joystick"><div class="joyInner" id="joyInner"></div></div><div class="actions"><button class="actionBtn" id="attack">ATT</button><button class="actionBtn ability" id="ability">ABL</button></div></div></div></div>
+  <div id="toast" class="toast"></div>
+</div>
+<script>
+const lines=["Je was in slaap gevallen in je boot...","Toen je wakker werd, zag je het strand van een onbekend eiland.","Een schaduw naderde en een vampier beet je. Hij verdween in de grot.","Je voelt iets veranderen als de zon ondergaat..."];
+let state={gold:0,wood:0,hp:100,maxHp:100,isNight:false,phaseTime:30,character:null};
+const splash=document.getElementById('splash'), title=document.getElementById('title'), cinematic=document.getElementById('cinematic'), cineText=document.getElementById('cineText'), skip=document.getElementById('skip'), world=document.getElementById('world'), startBtn=document.getElementById('startBtn');
+setTimeout(()=>{splash.style.transition='opacity .6s';splash.style.opacity=0;setTimeout(()=>{splash.style.display='none';},620);},1600);
+startBtn.addEventListener('click',()=>{ title.style.display='none'; startCine(); });
+async function startCine(){ cinematic.style.display='flex'; for(let i=0;i<lines.length;i++){ await typeLine(lines[i], cineText, 36); } cineText.innerText='De nacht zal je veranderen...'; setTimeout(()=> endCine(),900); }
+function typeLine(line,el,speed){ return new Promise(resolve=>{ el.innerText=''; let i=0; const iv=setInterval(()=>{ el.innerText+=line[i]||''; i++; if(i>=line.length){ clearInterval(iv); setTimeout(resolve,700);} }, speed); }); }
+skip.addEventListener('click', endCine);
+function endCine(){ cinematic.style.display='none'; chooseChar(); }
+function chooseChar(){ const ok = window.confirm("Kies OK voor Man (Weerwolf). Cancel = Vrouw (Succubus)."); state.character = ok ? 'man' : 'woman'; toast("Je koos: " + (ok ? "Weerwolf" : "Succubus")); startGame(); }
+function toast(msg){ const t=document.getElementById('toast'); t.innerText=msg; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',1600); }
+let last = performance.now(), vx=0, vy=0;
+function startGame(){ world.style.display='flex'; document.getElementById('player').style.left='120px'; document.getElementById('player').style.top='320px'; state.gold=20; state.wood=10; state.hp=state.maxHp; requestAnimationFrame(loop); }
+const joystick = document.getElementById('joystick'), joyInner=document.getElementById('joyInner');
+let active=false, origin={x:0,y:0}, joyRadius=36;
+joystick.addEventListener('touchstart',(e)=>{ e.preventDefault(); active=true; const r=joystick.getBoundingClientRect(); origin.x=r.left+r.width/2; origin.y=r.top+r.height/2; moveJoy(e.touches[0]); }, {passive:false});
+window.addEventListener('touchmove',(e)=>{ if(active) moveJoy(e.touches[0]); }, {passive:false});
+window.addEventListener('touchend',(e)=>{ active=false; joyInner.style.transform='translate(0,0)'; vx=0; vy=0; }, {passive:true});
+function moveJoy(t){ const dx=t.clientX-origin.x, dy=t.clientY-origin.y; const nx=Math.max(-joyRadius, Math.min(joyRadius, dx)); const ny=Math.max(-joyRadius, Math.min(joyRadius, dy)); joyInner.style.transform=`translate(${nx}px,${ny}px)`; vx=(dx/(joyRadius*1.6))*120; vy=(dy/(joyRadius*1.6))*120; }
+document.getElementById('attack').addEventListener('click',()=>{ toast('Aanval'); });
+document.getElementById('ability').addEventListener('click',()=>{ toast('Ability'); });
+function loop(ts){ const dt=Math.min(0.1,(ts-last)/1000); last=ts; if(vx||vy){ const p = document.getElementById('player'); let nx = parseInt(p.style.left||120)+vx*dt; let ny = parseInt(p.style.top||320)+vy*dt; nx=Math.max(10,Math.min(780-60,nx)); ny=Math.max(10,Math.min(420-60,ny)); p.style.left=nx+'px'; p.style.top=ny+'px'; } state.phaseTime-=dt; if(state.phaseTime<=0){ state.isNight=!state.isNight; state.phaseTime=30; if(state.isNight){ toast('Nacht valt in'); } else { toast('De zon komt op'); } } if(!state.isNight) state.hp=Math.min(state.maxHp, state.hp+4*dt); document.getElementById('gold').innerText=Math.floor(state.gold); document.getElementById('wood').innerText=Math.floor(state.wood); document.getElementById('hpFill').style.width=(state.hp/state.maxHp*100)+'%'; requestAnimationFrame(loop); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('service-worker.js').catch(()=>{}); }
+</script></body></html>
